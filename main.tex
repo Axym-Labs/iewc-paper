@@ -38,6 +38,7 @@
 \iftmlr\else
   \usepackage{axym-links}
   \publicationcode{https://github.com/Axym-Labs/iewc}
+  \publicationprojectpage{https://axym.org/work/iewc/}
   \publicationcorrespondence{dw@axym.org}
 \fi
 
@@ -67,9 +68,12 @@
   \hypersetup{pdfauthor={Davide Wiest}}
   \author{
     Davide Wiest \\
+    Axym Labs \\
     Department of Computer Science, TU Darmstadt
   }
-  \date{}
+  % The empty date only adds space; give back the line of the second
+  % affiliation so the abstract, links, and Figure 1 stay on page 1.
+  \date{\vspace{-12pt}}
   \renewcommand{\headeright}{}
   \renewcommand{\undertitle}{}
   \renewcommand{\shorttitle}{Improved Elastic Weight Consolidation}

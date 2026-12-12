@@ -19,8 +19,15 @@ ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 ax.axis("off")
 
-blue = "#2978ff"
-light_blue = "#85b8ff"
+# Axym palette for the IEWC panels (primary, mid; light glow, very light fill),
+# neutral greys for the EWC baseline, as in the result figures.
+PALETTES = {
+    "baseline": ("#3F4147", "#B9BBC0", "#E3E5E8"),
+    "primary": ("#3F007D", "#9E9AC8", "#DCDCEC"),
+    "mid": ("#6950A3", "#9E9AC8", "#DCDCEC"),
+}
+# Opacity gain that gives the very light fills a visible tint.
+FILL_GAIN = 2.25
 black = "#080808"
 
 S_U = 0.066
@@ -45,9 +52,9 @@ M_inv = np.linalg.inv(M)
 XY_ASPECT = FIG_H / FIG_W
 
 
-def glow_line(x, y, lw=1.0, alpha=0.78, zorder=5):
-    ax.plot(x, y, color=light_blue, lw=6.0, alpha=0.070, solid_capstyle="round", zorder=zorder)
-    ax.plot(x, y, color=blue, lw=lw, alpha=alpha, solid_capstyle="round", zorder=zorder + 0.1)
+def glow_line(x, y, line, glow, lw=1.0, alpha=0.78, zorder=5):
+    ax.plot(x, y, color=glow, lw=6.0, alpha=0.070, solid_capstyle="round", zorder=zorder)
+    ax.plot(x, y, color=line, lw=lw, alpha=alpha, solid_capstyle="round", zorder=zorder + 0.1)
 
 
 
@@ -78,7 +85,8 @@ def projected_circle_uv(radius_screen, theta):
 
 
 def draw_bowl(cx, by, ru, rv, title, x_label, y_label, formula, desc,
-              title_size=19, contour_mode="quadratic", z_label=r"$p$"):
+              title_size=19, contour_mode="quadratic", z_label=r"$p$", palette="primary"):
+    line, glow, fill = PALETTES[palette]
     ax.text(cx, 0.785, title, ha="center", va="center", fontsize=title_size, fontweight="bold")
 
     x_end = project(cx, by, 1.30, 0, 0)
@@ -113,8 +121,8 @@ def draw_bowl(cx, by, ru, rv, title, x_label, y_label, formula, desc,
             x0, y0 = project(cx, by, u0, v0, z0)
 
         poly = np.c_[np.r_[x1, x0], np.r_[y1, y0]]
-        alpha = 0.025 + 0.033 * z1
-        ax.add_patch(Polygon(poly, closed=True, facecolor=light_blue, edgecolor="none", alpha=alpha, zorder=3 + z1))
+        alpha = FILL_GAIN * (0.025 + 0.033 * z1)
+        ax.add_patch(Polygon(poly, closed=True, facecolor=fill, edgecolor="none", alpha=alpha, zorder=3 + z1))
 
     # Contour rings only; no faint perpendicular generatrix lines.
     for z in levels:
@@ -132,7 +140,7 @@ def draw_bowl(cx, by, ru, rv, title, x_label, y_label, formula, desc,
 
         lw = 1.15 if z < Z_TOP else 1.35
         alpha = 0.72 if z < Z_TOP else 0.90
-        glow_line(x, y, lw=lw, alpha=alpha, zorder=6 + z)
+        glow_line(x, y, line, glow, lw=lw, alpha=alpha, zorder=6 + z)
 
     draw_arrow(origin, x_end, lw=1.25, ms=16, zorder=20)
     draw_arrow(origin, y_end, lw=1.25, ms=16, zorder=20)
@@ -194,6 +202,7 @@ draw_bowl(
     title_size=19,
     contour_mode="quadratic",
     z_label=r"penalty $p$",
+    palette="baseline",
 )
 
 draw_bowl(
@@ -207,6 +216,7 @@ draw_bowl(
     title_size=19,
     contour_mode="quadratic",
     z_label=r"$p$",
+    palette="primary",
 )
 
 draw_bowl(
@@ -220,6 +230,7 @@ draw_bowl(
     title_size=19,
     contour_mode="quadratic",
     z_label=r"$p$",
+    palette="mid",
 )
 
 for t in ax.texts:
@@ -230,4 +241,5 @@ svg_path = "/tmp/claude-1000/-home-davwis-main/b27a06be-9bbe-46ca-80d3-0dd0987ad
 from pathlib import Path
 
 out = Path(__file__).resolve().parent / "overview.pdf"
-fig.savefig(out, bbox_inches="tight", pad_inches=0.02, metadata={"CreationDate": None, "ModDate": None})
+fig.savefig(out, bbox_inches="tight", pad_inches=0.02, transparent=True,
+            metadata={"CreationDate": None, "ModDate": None})

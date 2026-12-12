@@ -265,7 +265,7 @@ def forecast_rollouts(experiment_root: Path) -> None:
         if panel == 0:
             lines.append("\\addlegendentry{Target}")
         for method, style in (
-            ("Sequential", "sequential"),
+            ("Sequential", "sequential,densely dotted"),
             ("EF-EWC", "ewc"),
             ("U-IEWC", "iewc"),
             ("GSS-IEWC", "iewcrdw"),
@@ -419,7 +419,7 @@ def summand_ecdf(experiment_root: Path) -> None:
     for idx, task in enumerate(tasks):
         ylabel = "Empirical CDF" if idx == 0 else ""
         ylabels = "" if idx == 0 else ",yticklabels={\\empty}"
-        legend = ",legend pos=north west" if idx == 0 else ""
+        legend = ",legend to name=ecdflegend,legend columns=2" if idx == 0 else ""
         lines.append(
             f"\\nextgroupplot[title={{\\textbf{{{chr(67+idx)}}}\\quad {task}}},ylabel={{{ylabel}}}{ylabels}{legend}]"
         )
@@ -439,7 +439,8 @@ def summand_ecdf(experiment_root: Path) -> None:
     lines.extend(
         [
             "\\end{groupplot}",
-            "\\node[anchor=north,font=\\footnotesize] at ($(group c1r1.south west)!0.5!(group c4r1.south east)+(0,-6mm)$) {Effective diagonal summand trace ($\\lambda\\times$ trace)};",
+            "\\node[anchor=south] at ($(group c1r1.north west)!0.5!(group c4r1.north east)+(0,7mm)$) {\\pgfplotslegendfromname{ecdflegend}};",
+            "\\node[anchor=north,font=\\scriptsize] at ($(group c1r1.south west)!0.5!(group c4r1.south east)+(0,-6mm)$) {Effective diagonal summand trace ($\\lambda\\times$ trace)};",
             "\\end{tikzpicture}",
         ]
     )
@@ -465,7 +466,18 @@ def contamination_spectra(experiment_root: Path) -> None:
     }
     lines = [
         "\\begin{tikzpicture}",
-        "\\begin{axis}[iewc axis,width=.6\\linewidth,height=.24\\linewidth,ymode=log,xlabel={Sorted diagonal-entry rank},ylabel={Mean top diagonal entry},legend columns=3,legend style={at={(.5,1.03)},anchor=south}]",
+        "\\begin{axis}[iewc axis,width=.6\\linewidth,height=.24\\linewidth,ymode=log,xlabel={Sorted diagonal-entry rank},ylabel={Mean top diagonal entry},legend columns=5,legend style={at={(.5,1.03)},anchor=south}]",
+        # One legend row: colour codes the method, line style the flip rate.
+        "\\addlegendimage{swatch legend,fill=IEWCDark}",
+        "\\addlegendentry{EWC (OPG)}",
+        "\\addlegendimage{swatch legend,fill=IEWCPrimary}",
+        "\\addlegendentry{IEWC}",
+        "\\addlegendimage{color=IEWCText,solid}",
+        "\\addlegendentry{$p=0$}",
+        "\\addlegendimage{color=IEWCText,dashed}",
+        "\\addlegendentry{$p=0.1$}",
+        "\\addlegendimage{color=IEWCText,dotted}",
+        "\\addlegendentry{$p=0.25$}",
     ]
     for method in ("EF-EWC", "IEWC"):
         for noise in (0.0, 0.1, 0.25):
@@ -473,9 +485,7 @@ def contamination_spectra(experiment_root: Path) -> None:
             length = min(len(array) for array in arrays)
             means = [statistics.mean(array[idx] for array in arrays) for idx in range(length)]
             coords = " ".join(f"({idx+1},{f(value)})" for idx, value in enumerate(means))
-            label = "EWC (OPG)" if method == "EF-EWC" else "IEWC"
-            lines.append(f"\\addplot[{styles[(method, noise)]},mark=none] coordinates {{{coords}}};")
-            lines.append(f"\\addlegendentry{{{label}, $p={noise:g}$}}")
+            lines.append(f"\\addplot[{styles[(method, noise)]},mark=none,forget plot] coordinates {{{coords}}};")
     lines.extend(["\\end{axis}", "\\end{tikzpicture}"])
     write("contamination_diagonal_spectra.tex", "\n".join(lines))
 
